@@ -185,6 +185,7 @@ func fn(cmd *cobra.Command, args []string) error {
 			Duration:       15,
 			Secure:         false,
 			NoPreAllocate:  false,
+			WindowBytes:    viper.GetInt64("window-bytes"),
 		},
 		Result: &clientTypes.Result{},
 	}
@@ -390,6 +391,7 @@ func init() {
 	cmd.PersistentFlags().BoolP("ipv4", "4", false, "Force IPv4")
 	cmd.PersistentFlags().BoolP("ipv6", "6", false, "Force IPv6")
 	cmd.PersistentFlags().BoolP("icmp", "", false, "Use ICMP ping (default: http ping)")
+	cmd.PersistentFlags().Int64P("window-bytes", "", 0, "With --json, record the time at every this many bytes of the download/upload (all streams), e.g. 1048576; 0: off")
 	cmd.PersistentFlags().StringP("deviceid", "", "", "custom device id (default: hostname based generate)")
 	cmd.PersistentFlags().StringP("endpoint", "e", "https://api.inonius.net", "Use: client --endpoint <ENDPOINT>")
 	cmd.PersistentFlags().StringP("ipv4-endpoint", "", "https://ipv4-api.inonius.net", "Use: client --ipv4-endpoint <ENDPOINT>")
@@ -411,6 +413,7 @@ func init() {
 	viper.BindPFlag("ipv4", cmd.PersistentFlags().Lookup("ipv4"))
 	viper.BindPFlag("ipv6", cmd.PersistentFlags().Lookup("ipv6"))
 	viper.BindPFlag("icmp", cmd.PersistentFlags().Lookup("icmp"))
+	viper.BindPFlag("window-bytes", cmd.PersistentFlags().Lookup("window-bytes"))
 	viper.BindPFlag("deviceid", cmd.PersistentFlags().Lookup("deviceid"))
 	viper.BindPFlag("endpoint", cmd.PersistentFlags().Lookup("endpoint"))
 	viper.BindPFlag("ipv4-endpoint", cmd.PersistentFlags().Lookup("ipv4-endpoint"))
