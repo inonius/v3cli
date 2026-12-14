@@ -64,11 +64,13 @@ func doSpeedTest(c clientTypes.Client, ctx *context.Context, logger *slog.Logger
 			var bytesRead uint64
 			logger.Info("Download testing.... ")
 
+			recorder.begin(dirDownload)
 			download, br, err := currentServer.Download(silent, c.Config.Bytes, c.Config.MebiBytes, c.Config.Concurrent, c.Config.Chunks, time.Duration(c.Config.Duration*time.Second))
 			if err != nil {
 				logger.Error("Failed to get download speed:", "error", err)
 				return nil, err
 			}
+			downloadWindow := recorder.end()
 			downloadValue = download
 			bytesRead = uint64(br)
 			logger.Info(fmt.Sprint("Download ", RoundTo(downloadValue, 2), "Mbps"))
@@ -78,11 +80,13 @@ func doSpeedTest(c clientTypes.Client, ctx *context.Context, logger *slog.Logger
 			var bytesWritten uint64
 			logger.Info("Upload testing.... ")
 
+			recorder.begin(dirUpload)
 			upload, bw, err := currentServer.Upload(c.Config.NoPreAllocate, silent, c.Config.Bytes, c.Config.MebiBytes, c.Config.Concurrent, c.Config.UploadSize, time.Duration(c.Config.Duration*time.Second))
 			if err != nil {
 				logger.Error("Failed to get upload speed:", "error", err)
 				return nil, err
 			}
+			uploadWindow := recorder.end()
 			uploadValue = upload
 			bytesWritten = uint64(bw)
 			logger.Info(fmt.Sprint("Upload ", RoundTo(uploadValue, 2), "Mbps"))
@@ -117,6 +121,18 @@ func doSpeedTest(c clientTypes.Client, ctx *context.Context, logger *slog.Logger
 			rep.BytesSent = bytesWritten
 			rep.Share = ""
 			rep.ID = &librespeedTestID
+			if downloadWindow != nil || uploadWindow != nil {
+				rep.Windows = &clientTypes.Windows{
+					Bytes:       recorder.window,
+					Streams:     c.Config.Concurrent,
+					DurationS:   int(c.Config.Duration),
+					ChunkMiB:    c.Config.Chunks,
+					UploadKiB:   c.Config.UploadSize,
+					PostColumns: []string{"conn", "start_us", "end_us", "bytes", "status"},
+					Download:    downloadWindow,
+					Upload:      uploadWindow,
+				}
+			}
 			return &rep, nil
 
 		} else {

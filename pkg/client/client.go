@@ -275,6 +275,7 @@ func simplifiedResult(result clientTypes.Result) clientTypes.SimplifiedResult {
 				Download:      ipv4Result.Download,
 				Ping:          ipv4Result.Ping,
 				Jitter:        ipv4Result.Jitter,
+				Windows:       ipv4Result.Windows,
 			})
 		}
 	}
@@ -297,6 +298,7 @@ func simplifiedResult(result clientTypes.Result) clientTypes.SimplifiedResult {
 				Download:      ipv6Result.Download,
 				Ping:          ipv6Result.Ping,
 				Jitter:        ipv6Result.Jitter,
+				Windows:       ipv6Result.Windows,
 			})
 		}
 	}
