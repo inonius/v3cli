@@ -20,7 +20,10 @@ import (
 	"github.com/spf13/viper"
 )
 
-var Version = "0.0.8"
+// Version is overridden at build time (see .github/workflows/client-build.yml):
+// go build -ldflags "-X github.com/inonius/v3cli/pkg/client.Version=1.2.3"
+var Version = "0.0.0-dev"
+
 var configFile string
 var ignoreTlsError bool
 var logger *slog.Logger
@@ -32,6 +35,7 @@ func UserAgent() string {
 
 var cmd *cobra.Command = &cobra.Command{
 	Use:     "inonius_v3cli",
+	Long:    "inonius_v3cli " + Version,
 	RunE:    fn,
 	Version: Version,
 }

@@ -72,6 +72,13 @@ jobs:
 
       - name: Build the project
         run: |
+          # Tag v1.2.3 -> 1.2.3, anything else -> 0.0.0-dev+<short sha>
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+           VERSION="${GITHUB_REF_NAME#v}"
+          else
+           VERSION="0.0.0-dev+${GITHUB_SHA::7}"
+          fi
+          LDFLAGS="-X github.com/inonius/v3cli/pkg/client.Version=${VERSION}"
           if [ "${{ matrix.goarch }}" = "arm" ]; then
            export GOARM=${{ matrix.goarm }}
            OUTFILE=inonius_v3cli-${{ matrix.goos }}-${{ matrix.goarch }}v${{ matrix.goarm }}
@@ -79,9 +86,9 @@ jobs:
            OUTFILE=inonius_v3cli-${{ matrix.goos }}-${{ matrix.goarch }}
           fi
           if [ "${{ matrix.goos }}" == "windows" ]; then
-           GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} GOARM=${GOARM:-} go build -o ${OUTFILE}.exe
+           GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} GOARM=${GOARM:-} go build -ldflags "${LDFLAGS}" -o ${OUTFILE}.exe
           else
-           GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} GOARM=${GOARM:-} go build -o ${OUTFILE}
+           GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} GOARM=${GOARM:-} go build -ldflags "${LDFLAGS}" -o ${OUTFILE}
           fi
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
