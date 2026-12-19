@@ -4,6 +4,8 @@ inonius_v3cli is a command line tool for [inonius speedtest](https://inonius.net
 
 
 ```bash
+inonius_v3cli <version>
+
 Usage:
   inonius_v3cli [flags]
 
@@ -15,16 +17,17 @@ Flags:
   -?, --help                   Show help
       --icmp                   Use ICMP ping (default: http ping)
   -k, --ignore-tls-error       Ignore tls error
+  -i, --interface string       Interface Name
   -4, --ipv4                   Force IPv4
       --ipv4-endpoint string   Use: client --ipv4-endpoint <ENDPOINT> (default "https://ipv4-api.inonius.net")
   -6, --ipv6                   Force IPv6
       --ipv6-endpoint string   Use: client --ipv4-endpoint <ENDPOINT> (default "https://ipv6-api.inonius.net")
+      --json                   Json mode
   -O, --orgtag string          OrgTag if you have
   -q, --quiet                  Quiet mode
-      --json                   Output as JSON
-  -i, --interface string       Interface Name
   -s, --source string          Source address
   -v, --version                version for inonius_v3cli
+      --window-bytes int       With --json, record the time at every this many bytes of the download/upload (all streams), e.g. 1048576; 0: off
 ```
 
 
