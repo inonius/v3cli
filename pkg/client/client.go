@@ -250,7 +250,7 @@ func (c *SpeedtestClient) call(ctx context.Context, method string, endpoint stri
 	return json.NewDecoder(response.Body).Decode(&res)
 }
 
-func simplifiedResult(result clientTypes.Result) clientTypes.SimplifiedResult {
+func simplifiedResult(result clientTypes.Result, resultsURL string) clientTypes.SimplifiedResult {
 	simplifiedResult := clientTypes.SimplifiedResult{
 		Timestamp:     result.Session.CreatedAt.Unix(),
 		IPv4Available: result.IPv4Available,
@@ -276,6 +276,7 @@ func simplifiedResult(result clientTypes.Result) clientTypes.SimplifiedResult {
 				Ping:          ipv4Result.Ping,
 				Jitter:        ipv4Result.Jitter,
 				PacketLoss:    metricsOf(result.Metrics, true),
+				ResultURL:     resultURL(resultsURL, ipv4Result),
 				Windows:       ipv4Result.Windows,
 			})
 		}
@@ -300,6 +301,7 @@ func simplifiedResult(result clientTypes.Result) clientTypes.SimplifiedResult {
 				Ping:          ipv6Result.Ping,
 				Jitter:        ipv6Result.Jitter,
 				PacketLoss:    metricsOf(result.Metrics, false),
+				ResultURL:     resultURL(resultsURL, ipv6Result),
 				Windows:       ipv6Result.Windows,
 			})
 		}

@@ -33,7 +33,8 @@ type SimplifiedSpeedtestResult struct {
 	Ping          float64 `json:"ping"`
 	Jitter        float64 `json:"jitter"`
 	PacketLoss
-	Windows *Windows `json:"windows,omitempty"`
+	ResultURL string   `json:"result_url,omitempty"` // image of the result
+	Windows   *Windows `json:"windows,omitempty"`
 }
 
 type SimplifiedResult struct {
@@ -102,6 +103,7 @@ type Config struct {
 	Endpoint       string
 	IPv4Endpoint   string
 	IPv6Endpoint   string
+	ResultsURL     string // empty: the server used for the test
 	DeviceId       string
 	Help           bool          `json:"help,omitempty"`
 	Debug          bool          `json:"debug,omitempty"`

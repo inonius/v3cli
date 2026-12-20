@@ -73,3 +73,51 @@ func TestGetSessionMetricsUnavailable(t *testing.T) {
 		t.Errorf("m=%v err=%v", m, err)
 	}
 }
+
+func TestGetEarlyMetrics(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"status":"pending","readyIPv6":true,"retransmitRateDLIPv6":0.25,"retransmitRateULIPv6":0,"hopCountIPv6":11}`)
+	}))
+	defer srv.Close()
+	c := metricsClient(srv.URL)
+	m, err := c.GetEarlyMetrics(context.Background(), false, time.Millisecond, 5*time.Second)
+	if err != nil || m == nil {
+		t.Fatalf("m=%v err=%v", m, err)
+	}
+	if got := metricsLine(m, false); got != "IPv6 Packet Loss Download 0.25% Upload 0.00% / Hops 11" {
+		t.Error(got)
+	}
+	if m, err := c.GetEarlyMetrics(context.Background(), true, time.Millisecond, 50*time.Millisecond); m != nil || err == nil {
+		t.Errorf("IPv4 is not ready: m=%v err=%v", m, err)
+	}
+}
+
+func TestResultURL(t *testing.T) {
+	result := func(server, id string) *clientTypes.SpeedtestResult {
+		r := &clientTypes.SpeedtestResult{ID: &id}
+		r.Server.URL = server
+		return r
+	}
+	v4, v6 := result("https://v4.example.com", "A"), result("https://v6.example.com/", "B")
+	pair := func(v4, v6 *clientTypes.SpeedtestResult) clientTypes.SpeedtestResultPair {
+		return clientTypes.SpeedtestResultPair{IPv4Result: v4, IPv6Result: v6}
+	}
+	m := &v3.SessionMetrics{}
+	prefer := v3.SpeedtestSession{PreferIPv6: true}
+	for name, c := range map[string]struct {
+		r    clientTypes.Result
+		base string
+		want string
+	}{
+		"old server": {clientTypes.Result{SpeedtestResultPair: pair(v4, v6)}, "", "IPv4 Result https://v4.example.com/results/?id=A|IPv6 Result https://v6.example.com/results/?id=B"},
+		"combined":   {clientTypes.Result{SpeedtestResultPair: pair(v4, v6), Metrics: m}, "https://d.example.com/results/", "Result https://d.example.com/results/?id=B"},
+		"IPv6 first": {clientTypes.Result{SpeedtestResultPair: pair(v4, v6), Metrics: m, Session: prefer}, "", "Result https://v4.example.com/results/?id=A"},
+		"IPv4 only":  {clientTypes.Result{SpeedtestResultPair: pair(v4, nil), Metrics: m}, "", "IPv4 Result https://v4.example.com/results/?id=A"},
+		"not saved":  {clientTypes.Result{SpeedtestResultPair: pair(result("https://v4.example.com", ""), nil)}, "", ""},
+		"all failed": {clientTypes.Result{}, "", ""},
+	} {
+		if got := strings.Join(resultURLLines(&c.r, c.base), "|"); got != c.want {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+}

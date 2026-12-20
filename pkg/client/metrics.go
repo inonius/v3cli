@@ -17,6 +17,20 @@ import (
 // calculates within a few seconds after the session is finished.
 // It returns nil if the server does not support them.
 func (c *SpeedtestClient) GetSessionMetrics(ctx context.Context, interval, timeout time.Duration) (*v3.SessionMetrics, error) {
+	return c.waitSessionMetrics(ctx, interval, timeout, func(m *v3.SessionMetrics) bool { return m.Status == "ready" })
+}
+
+// GetEarlyMetrics is for one IP version whose test is over, while the session is not finished yet.
+func (c *SpeedtestClient) GetEarlyMetrics(ctx context.Context, isIPv4 bool, interval, timeout time.Duration) (*v3.SessionMetrics, error) {
+	return c.waitSessionMetrics(ctx, interval, timeout, func(m *v3.SessionMetrics) bool {
+		if isIPv4 {
+			return m.ReadyIPv4
+		}
+		return m.ReadyIPv6
+	})
+}
+
+func (c *SpeedtestClient) waitSessionMetrics(ctx context.Context, interval, timeout time.Duration, ready func(*v3.SessionMetrics) bool) (*v3.SessionMetrics, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -31,7 +45,7 @@ func (c *SpeedtestClient) GetSessionMetrics(ctx context.Context, interval, timeo
 			return nil, nil
 		case status != http.StatusOK:
 			lastErr = fmt.Errorf("server returned status %d", status)
-		case m.Status == "ready":
+		case ready(m):
 			return m, nil
 		}
 		select {
@@ -73,6 +87,19 @@ func metricsOf(m *v3.SessionMetrics, isIPv4 bool) clientTypes.PacketLoss {
 	default:
 		return clientTypes.PacketLoss{Download: m.RetransmitRateDLIPv6, Upload: m.RetransmitRateULIPv6, Hops: m.HopCountIPv6}
 	}
+}
+
+// metricsLine is the text for the log, e.g. "IPv4 Packet Loss Download 0.31% Upload 0.61% / Hops 9"
+func metricsLine(m *v3.SessionMetrics, isIPv4 bool) string {
+	l := metricsOf(m, isIPv4)
+	return fmt.Sprintf("%s Packet Loss Download %s%% Upload %s%% / Hops %s", ipName(isIPv4), formatLoss(l.Download), formatLoss(l.Upload), formatHops(l.Hops))
+}
+
+func ipName(isIPv4 bool) string {
+	if isIPv4 {
+		return "IPv4"
+	}
+	return "IPv6"
 }
 
 func formatLoss(v *float64) string {

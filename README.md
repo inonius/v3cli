@@ -25,6 +25,7 @@ Flags:
       --json                   Json mode
   -O, --orgtag string          OrgTag if you have
   -q, --quiet                  Quiet mode
+      --results-url string     Base URL of the result images, e.g. https://librespeed.example.com/results/ (default: the server used for the test)
   -s, --source string          Source address
   -v, --version                version for inonius_v3cli
       --window-bytes int       With --json, record the time at every this many bytes of the download/upload (all streams), e.g. 1048576; 0: off
@@ -62,7 +63,8 @@ Flags:
             "jitter": 0.53,
             "packet_loss_download": 0.31,
             "packet_loss_upload": 0.61,
-            "hops": 9
+            "hops": 9,
+            "result_url": "https://ipv4-librespeed2.inonius.net/results/?id=01JFGZ0M3V5X8Q2T7R9WBNC4DE"
         },
         {
             "speedtest_type": "IPv6",
@@ -74,11 +76,13 @@ Flags:
             "jitter": 26.05,
             "packet_loss_download": 0.25,
             "packet_loss_upload": 0.22,
-            "hops": 11
+            "hops": 11,
+            "result_url": "https://ipv6-librespeed2.inonius.net/results/?id=01JFGZ2B7K4N6P8S0VXYA1C3EF"
         }
     ]
 }
 ```
 
 `packet_loss_download`, `packet_loss_upload` (%) and `hops` are observed on the server side, and omitted when they are not available.
+`result_url` is the image of the result.
 </details>

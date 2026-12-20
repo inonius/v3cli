@@ -175,6 +175,7 @@ func fn(cmd *cobra.Command, args []string) error {
 			Endpoint:       viper.GetString("endpoint"),
 			IPv4Endpoint:   viper.GetString("ipv4-endpoint"),
 			IPv6Endpoint:   viper.GetString("ipv6-endpoint"),
+			ResultsURL:     viper.GetString("results-url"),
 			OrgTag:         orgTagptr,
 			FreeTag:        freeTagptr,
 			Interface:      viper.GetString("interface"),
@@ -283,6 +284,22 @@ func fn(cmd *cobra.Command, args []string) error {
 		ipv4server, ipv6server = ConvertLibrespeedServersToDefsServers(server.Librespeed)
 	}
 
+	// Between the tests of the two IP versions: wait 3 seconds, and meanwhile show the packet loss of the first one
+	shown := map[bool]string{}
+	interval := func(isIPv4 bool, first *clientTypes.SpeedtestResult) {
+		end := time.Now().Add(3 * time.Second)
+		if first != nil {
+			m, err := speedtestClient.GetEarlyMetrics(ctx, isIPv4, 500*time.Millisecond, 3*time.Second)
+			if err != nil {
+				logger.Debug("packet loss is not ready yet", "error", err)
+			} else if m != nil {
+				shown[isIPv4] = metricsLine(m, isIPv4)
+				logger.Info(shown[isIPv4])
+			}
+		}
+		time.Sleep(time.Until(end))
+	}
+
 	// 4. Speedtest
 	clientInstance.Result.SpeedtestResultPair = clientTypes.SpeedtestResultPair{}
 
@@ -304,7 +321,7 @@ func fn(cmd *cobra.Command, args []string) error {
 
 		//IPv4
 		if clientInstance.Result.IPv4Available {
-			time.Sleep(3 * time.Second)
+			interval(false, clientInstance.Result.SpeedtestResultPair.IPv6Result)
 
 			logger.Info("=====Starting IPv4 Speedtest...=====")
 			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv4server, "ipv4")
@@ -331,7 +348,9 @@ func fn(cmd *cobra.Command, args []string) error {
 			clientInstance.Result.SpeedtestResultPair.IPv4Result = nil
 		}
 
-		time.Sleep(3 * time.Second)
+		if clientInstance.Result.IPv6Available {
+			interval(true, clientInstance.Result.SpeedtestResultPair.IPv4Result)
+		}
 
 		//IPv6
 		if clientInstance.Result.IPv6Available {
@@ -359,15 +378,19 @@ func fn(cmd *cobra.Command, args []string) error {
 		}
 		clientInstance.Result.Metrics = metrics
 		for _, isIPv4 := range []bool{true, false} {
-			name, result := "IPv4", clientInstance.Result.SpeedtestResultPair.IPv4Result
+			result := clientInstance.Result.SpeedtestResultPair.IPv4Result
 			if !isIPv4 {
-				name, result = "IPv6", clientInstance.Result.SpeedtestResultPair.IPv6Result
+				result = clientInstance.Result.SpeedtestResultPair.IPv6Result
 			}
 			if metrics != nil && result != nil {
-				m := metricsOf(metrics, isIPv4)
-				logger.Info(fmt.Sprintf("%s Packet Loss Download %s%% Upload %s%% / Hops %s", name, formatLoss(m.Download), formatLoss(m.Upload), formatHops(m.Hops)))
+				if line := metricsLine(metrics, isIPv4); line != shown[isIPv4] {
+					logger.Info(line)
+				}
 			}
 		}
+	}
+	for _, line := range resultURLLines(clientInstance.Result, clientInstance.Config.ResultsURL) {
+		logger.Info(line)
 	}
 
 	logger.Debug("Complete!", "SpeedtestSessionID", clientInstance.Result.Session.UUID)
@@ -377,14 +400,14 @@ func fn(cmd *cobra.Command, args []string) error {
 
 	if isQuiet {
 		if isJson {
-			j, _ := json.Marshal(simplifiedResult(*clientInstance.Result))
+			j, _ := json.Marshal(simplifiedResult(*clientInstance.Result, clientInstance.Config.ResultsURL))
 			fmt.Println(string(j))
 		} else {
 			if clientInstance.Result.IPv4Available {
-				fmt.Println("IPv4Address", clientInstance.Result.ClientInfoPair.IPv4Info.IP.String(), "IPv4mss", *clientInstance.Result.AccessTypeSession.IPv4Mss, "IPv4Upload", clientInstance.Result.SpeedtestResultPair.IPv4Result.Upload, "Mbps", "IPv4Download", clientInstance.Result.SpeedtestResultPair.IPv4Result.Download, "Mbps", "IPv4RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv4Result.Ping), "ms", "IPv4Jitter", clientInstance.Result.SpeedtestResultPair.IPv4Result.Jitter, "ms", quietMetrics("IPv4", metricsOf(clientInstance.Result.Metrics, true)))
+				fmt.Println("IPv4Address", clientInstance.Result.ClientInfoPair.IPv4Info.IP.String(), "IPv4mss", *clientInstance.Result.AccessTypeSession.IPv4Mss, "IPv4Upload", clientInstance.Result.SpeedtestResultPair.IPv4Result.Upload, "Mbps", "IPv4Download", clientInstance.Result.SpeedtestResultPair.IPv4Result.Download, "Mbps", "IPv4RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv4Result.Ping), "ms", "IPv4Jitter", clientInstance.Result.SpeedtestResultPair.IPv4Result.Jitter, "ms", quietMetrics("IPv4", metricsOf(clientInstance.Result.Metrics, true)), "IPv4ResultURL", resultURL(clientInstance.Config.ResultsURL, clientInstance.Result.SpeedtestResultPair.IPv4Result))
 			}
 			if clientInstance.Result.IPv6Available {
-				fmt.Println("IPv6Address", string(clientInstance.Result.ClientInfoPair.IPv6Info.IP.String()), "IPv6mss", *clientInstance.Result.AccessTypeSession.IPv6Mss, "IPv6Upload", clientInstance.Result.SpeedtestResultPair.IPv6Result.Upload, "Mbps", "IPv6Download", clientInstance.Result.SpeedtestResultPair.IPv6Result.Download, "Mbps", "IPv6RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv6Result.Ping), "ms", "IPv6Jitter", clientInstance.Result.SpeedtestResultPair.IPv6Result.Jitter, "ms", quietMetrics("IPv6", metricsOf(clientInstance.Result.Metrics, false)))
+				fmt.Println("IPv6Address", string(clientInstance.Result.ClientInfoPair.IPv6Info.IP.String()), "IPv6mss", *clientInstance.Result.AccessTypeSession.IPv6Mss, "IPv6Upload", clientInstance.Result.SpeedtestResultPair.IPv6Result.Upload, "Mbps", "IPv6Download", clientInstance.Result.SpeedtestResultPair.IPv6Result.Download, "Mbps", "IPv6RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv6Result.Ping), "ms", "IPv6Jitter", clientInstance.Result.SpeedtestResultPair.IPv6Result.Jitter, "ms", quietMetrics("IPv6", metricsOf(clientInstance.Result.Metrics, false)), "IPv6ResultURL", resultURL(clientInstance.Config.ResultsURL, clientInstance.Result.SpeedtestResultPair.IPv6Result))
 			}
 		}
 	}
@@ -424,6 +447,7 @@ func init() {
 	cmd.PersistentFlags().StringP("endpoint", "e", "https://api.inonius.net", "Use: client --endpoint <ENDPOINT>")
 	cmd.PersistentFlags().StringP("ipv4-endpoint", "", "https://ipv4-api.inonius.net", "Use: client --ipv4-endpoint <ENDPOINT>")
 	cmd.PersistentFlags().StringP("ipv6-endpoint", "", "https://ipv6-api.inonius.net", "Use: client --ipv4-endpoint <ENDPOINT>")
+	cmd.PersistentFlags().StringP("results-url", "", "", "Base URL of the result images, e.g. https://librespeed.example.com/results/ (default: the server used for the test)")
 
 	// Hidden flags
 	cmd.PersistentFlags().Lookup("freetag").Hidden = true
@@ -446,6 +470,7 @@ func init() {
 	viper.BindPFlag("endpoint", cmd.PersistentFlags().Lookup("endpoint"))
 	viper.BindPFlag("ipv4-endpoint", cmd.PersistentFlags().Lookup("ipv4-endpoint"))
 	viper.BindPFlag("ipv6-endpoint", cmd.PersistentFlags().Lookup("ipv6-endpoint"))
+	viper.BindPFlag("results-url", cmd.PersistentFlags().Lookup("results-url"))
 }
 
 func newDialerAddressBound(src string, network string) (dialer *net.Dialer, err error) {
