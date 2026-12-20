@@ -292,7 +292,7 @@ func fn(cmd *cobra.Command, args []string) error {
 		if clientInstance.Result.IPv6Available {
 
 			logger.Info("=====Starting IPv6 Speedtest...=====")
-			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv6server)
+			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv6server, "ipv6")
 			if err != nil {
 				logger.Error("IPv6 Speedtest failed", "error", err)
 			} else {
@@ -307,7 +307,7 @@ func fn(cmd *cobra.Command, args []string) error {
 			time.Sleep(3 * time.Second)
 
 			logger.Info("=====Starting IPv4 Speedtest...=====")
-			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv4server)
+			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv4server, "ipv4")
 			if err != nil {
 				logger.Error("IPv4 Speedtest failed", "error", err)
 			} else {
@@ -321,7 +321,7 @@ func fn(cmd *cobra.Command, args []string) error {
 		//IPv4
 		if clientInstance.Result.IPv4Available {
 			logger.Info("=====Starting IPv4 Speedtest...=====")
-			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv4server)
+			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv4server, "ipv4")
 			if err != nil {
 				logger.Error("IPv4 Speedtest failed", "error", err)
 			} else {
@@ -337,7 +337,7 @@ func fn(cmd *cobra.Command, args []string) error {
 		if clientInstance.Result.IPv6Available {
 
 			logger.Info("=====Starting IPv6 Speedtest...=====")
-			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv6server)
+			result, err := speedtest.Speedtest(clientInstance, ctx, logger, ipv6server, "ipv6")
 			if err != nil {
 				logger.Error("IPv6 Speedtest failed", "error", err)
 			} else {

@@ -25,7 +25,7 @@ const (
 )
 
 // doSpeedTest is where the actual speed test happens
-func doSpeedTest(c clientTypes.Client, ctx *context.Context, logger *slog.Logger, servers []defs.Server, network string, silent bool, noICMP bool) (*clientTypes.SpeedtestResult, error) {
+func doSpeedTest(c clientTypes.Client, ctx *context.Context, logger *slog.Logger, servers []defs.Server, ipVersion, network string, silent bool, noICMP bool) (*clientTypes.SpeedtestResult, error) {
 	if serverCount := len(servers); serverCount > 1 {
 		logger.Info("Testing agains", "ServerCount", &serverCount)
 	}
@@ -92,9 +92,7 @@ func doSpeedTest(c clientTypes.Client, ctx *context.Context, logger *slog.Logger
 			logger.Info(fmt.Sprint("Upload ", RoundTo(uploadValue, 2), "Mbps"))
 
 			var librespeedTestID string
-			var extra defs.TelemetryExtra
-
-			extra.ServerName = currentServer.Name
+			extra := newTelemetryExtra(currentServer.Name, ipVersion, c.Result.Session.UUID)
 
 			telemetryServer.Server = currentServer.Server
 			telemetryServer.Path = "/results/telemetry.php"
@@ -144,7 +142,7 @@ func doSpeedTest(c clientTypes.Client, ctx *context.Context, logger *slog.Logger
 }
 
 // sendTelemetry omit ispInfo from original code
-func sendTelemetry(telemetryServer defs.TelemetryServer, download, upload, pingVal, jitter float64, logs string, extra defs.TelemetryExtra, userAgent string) (string, error) {
+func sendTelemetry(telemetryServer defs.TelemetryServer, download, upload, pingVal, jitter float64, logs string, extra telemetryExtra, userAgent string) (string, error) {
 	var buf bytes.Buffer
 	wr := multipart.NewWriter(&buf)
 

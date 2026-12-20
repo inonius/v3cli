@@ -25,7 +25,7 @@ type PingResult struct {
 }
 
 // SpeedTest is the actual main function that handles the speed test(s)
-func Speedtest(c clientTypes.Client, ctx context.Context, logger *slog.Logger, servers []defs.Server) (*clientTypes.SpeedtestResult, error) {
+func Speedtest(c clientTypes.Client, ctx context.Context, logger *slog.Logger, servers []defs.Server, ipVersion string) (*clientTypes.SpeedtestResult, error) {
 	// check for suppressed output flags
 	var silent bool = true
 	/*
@@ -133,7 +133,7 @@ Loop:
 	}
 
 	// do speed test on the server
-	response, err := doSpeedTest(c, &ctx, logger, []defs.Server{servers[serverIdx]}, network, silent, noICMP)
+	response, err := doSpeedTest(c, &ctx, logger, []defs.Server{servers[serverIdx]}, ipVersion, network, silent, noICMP)
 	return response, err
 	//}
 }
