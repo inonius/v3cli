@@ -17,15 +17,23 @@ type SimplifiedClientInfo struct {
 	Mss    *int   `json:"mss"`
 }
 
+// PacketLoss of one IP version, observed on the server side. nil: not available
+type PacketLoss struct {
+	Download *float64 `json:"packet_loss_download,omitempty"` // %
+	Upload   *float64 `json:"packet_loss_upload,omitempty"`   // %
+	Hops     *int32   `json:"hops,omitempty"`
+}
+
 type SimplifiedSpeedtestResult struct {
-	SpeedtestType string   `json:"speedtest_type"`
-	UnixTime      int64    `json:"timestamp"`
-	Server        string   `json:"server"`
-	Upload        float64  `json:"upload"`
-	Download      float64  `json:"download"`
-	Ping          float64  `json:"ping"`
-	Jitter        float64  `json:"jitter"`
-	Windows       *Windows `json:"windows,omitempty"`
+	SpeedtestType string  `json:"speedtest_type"`
+	UnixTime      int64   `json:"timestamp"`
+	Server        string  `json:"server"`
+	Upload        float64 `json:"upload"`
+	Download      float64 `json:"download"`
+	Ping          float64 `json:"ping"`
+	Jitter        float64 `json:"jitter"`
+	PacketLoss
+	Windows *Windows `json:"windows,omitempty"`
 }
 
 type SimplifiedResult struct {
@@ -87,6 +95,7 @@ type Result struct {
 	AccessTypeSession   v3.AccessTypeSession
 	SpeedtestResultPair SpeedtestResultPair
 	Session             v3.SpeedtestSession
+	Metrics             *v3.SessionMetrics // nil: not available
 }
 
 type Config struct {

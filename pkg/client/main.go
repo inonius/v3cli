@@ -351,6 +351,23 @@ func fn(cmd *cobra.Command, args []string) error {
 	err = speedtestClient.FinishSpeedtestSession(ctx)
 	if err != nil {
 		logger.Error("failed to finish session", "error", err)
+	} else {
+		// 6. Packet loss
+		metrics, err := speedtestClient.GetSessionMetrics(ctx, time.Second, 10*time.Second)
+		if err != nil {
+			logger.Warn("failed to get packet loss", "error", err)
+		}
+		clientInstance.Result.Metrics = metrics
+		for _, isIPv4 := range []bool{true, false} {
+			name, result := "IPv4", clientInstance.Result.SpeedtestResultPair.IPv4Result
+			if !isIPv4 {
+				name, result = "IPv6", clientInstance.Result.SpeedtestResultPair.IPv6Result
+			}
+			if metrics != nil && result != nil {
+				m := metricsOf(metrics, isIPv4)
+				logger.Info(fmt.Sprintf("%s Packet Loss Download %s%% Upload %s%% / Hops %s", name, formatLoss(m.Download), formatLoss(m.Upload), formatHops(m.Hops)))
+			}
+		}
 	}
 
 	logger.Debug("Complete!", "SpeedtestSessionID", clientInstance.Result.Session.UUID)
@@ -364,10 +381,10 @@ func fn(cmd *cobra.Command, args []string) error {
 			fmt.Println(string(j))
 		} else {
 			if clientInstance.Result.IPv4Available {
-				fmt.Println("IPv4Address", clientInstance.Result.ClientInfoPair.IPv4Info.IP.String(), "IPv4mss", *clientInstance.Result.AccessTypeSession.IPv4Mss, "IPv4Upload", clientInstance.Result.SpeedtestResultPair.IPv4Result.Upload, "Mbps", "IPv4Download", clientInstance.Result.SpeedtestResultPair.IPv4Result.Download, "Mbps", "IPv4RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv4Result.Ping), "ms", "IPv4Jitter", clientInstance.Result.SpeedtestResultPair.IPv4Result.Jitter, "ms")
+				fmt.Println("IPv4Address", clientInstance.Result.ClientInfoPair.IPv4Info.IP.String(), "IPv4mss", *clientInstance.Result.AccessTypeSession.IPv4Mss, "IPv4Upload", clientInstance.Result.SpeedtestResultPair.IPv4Result.Upload, "Mbps", "IPv4Download", clientInstance.Result.SpeedtestResultPair.IPv4Result.Download, "Mbps", "IPv4RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv4Result.Ping), "ms", "IPv4Jitter", clientInstance.Result.SpeedtestResultPair.IPv4Result.Jitter, "ms", quietMetrics("IPv4", metricsOf(clientInstance.Result.Metrics, true)))
 			}
 			if clientInstance.Result.IPv6Available {
-				fmt.Println("IPv6Address", string(clientInstance.Result.ClientInfoPair.IPv6Info.IP.String()), "IPv6mss", *clientInstance.Result.AccessTypeSession.IPv6Mss, "IPv6Upload", clientInstance.Result.SpeedtestResultPair.IPv6Result.Upload, "Mbps", "IPv6Download", clientInstance.Result.SpeedtestResultPair.IPv6Result.Download, "Mbps", "IPv6RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv6Result.Ping), "ms", "IPv6Jitter", clientInstance.Result.SpeedtestResultPair.IPv6Result.Jitter, "ms")
+				fmt.Println("IPv6Address", string(clientInstance.Result.ClientInfoPair.IPv6Info.IP.String()), "IPv6mss", *clientInstance.Result.AccessTypeSession.IPv6Mss, "IPv6Upload", clientInstance.Result.SpeedtestResultPair.IPv6Result.Upload, "Mbps", "IPv6Download", clientInstance.Result.SpeedtestResultPair.IPv6Result.Download, "Mbps", "IPv6RTT", fmt.Sprintf("%.2f", clientInstance.Result.SpeedtestResultPair.IPv6Result.Ping), "ms", "IPv6Jitter", clientInstance.Result.SpeedtestResultPair.IPv6Result.Jitter, "ms", quietMetrics("IPv6", metricsOf(clientInstance.Result.Metrics, false)))
 			}
 		}
 	}

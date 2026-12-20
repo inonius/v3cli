@@ -59,7 +59,10 @@ Flags:
             "upload": 114.76,
             "download": 67.23,
             "ping": 7,
-            "jitter": 0.53
+            "jitter": 0.53,
+            "packet_loss_download": 0.31,
+            "packet_loss_upload": 0.61,
+            "hops": 9
         },
         {
             "speedtest_type": "IPv6",
@@ -68,9 +71,14 @@ Flags:
             "upload": 34.86,
             "download": 49.2,
             "ping": 94.82,
-            "jitter": 26.05
+            "jitter": 26.05,
+            "packet_loss_download": 0.25,
+            "packet_loss_upload": 0.22,
+            "hops": 11
         }
     ]
 }
 ```
+
+`packet_loss_download`, `packet_loss_upload` (%) and `hops` are observed on the server side, and omitted when they are not available.
 </details>
